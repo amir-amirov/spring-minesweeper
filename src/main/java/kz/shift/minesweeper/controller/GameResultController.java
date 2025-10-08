@@ -1,4 +1,4 @@
-package by.shift.minesweeper.controller;
+package kz.shift.minesweeper.controller;
 
 import by.shift.minesweeper.model.GameResult;
 import org.springframework.web.bind.annotation.GetMapping;

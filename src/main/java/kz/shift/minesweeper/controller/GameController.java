@@ -1,4 +1,4 @@
-package by.shift.minesweeper.controller;
+package kz.shift.minesweeper.controller;
 
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;

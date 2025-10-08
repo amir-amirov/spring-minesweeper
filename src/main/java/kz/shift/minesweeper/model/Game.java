@@ -1,4 +1,4 @@
-package by.shift.minesweeper.model;
+package kz.shift.minesweeper.model;
 
 public class Game {
     private final String id;

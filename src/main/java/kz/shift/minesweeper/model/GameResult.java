@@ -1,4 +1,4 @@
-package by.shift.minesweeper.model;
+package kz.shift.minesweeper.model;
 
 import java.time.LocalDateTime;
 
