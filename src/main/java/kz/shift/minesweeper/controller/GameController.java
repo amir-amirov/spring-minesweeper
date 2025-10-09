@@ -5,7 +5,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
-import by.shift.minesweeper.model.Game;
+import kz.shift.minesweeper.model.Game;
 
 @RestController
 @RequestMapping("/api")
