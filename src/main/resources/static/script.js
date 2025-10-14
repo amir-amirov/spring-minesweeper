@@ -16,6 +16,7 @@ async function initGame() {
         headers: { 'Content-Type': 'application/json' },
     });
     const data = await response.json();
+    console.log("BOARD: ", data.board);
     gameId = data.id;
     rows = 10;
     cols = 10;

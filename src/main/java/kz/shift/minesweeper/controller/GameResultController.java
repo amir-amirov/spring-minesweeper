@@ -1,6 +1,8 @@
 package kz.shift.minesweeper.controller;
 
 import kz.shift.minesweeper.model.GameResult;
+import kz.shift.minesweeper.service.GameResultService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -13,9 +15,12 @@ import java.util.List;
 @RequestMapping("/api/results")
 public class GameResultController {
 
+    @Autowired
+    private GameResultService gameResultService;
+
     @GetMapping
     public List<GameResult> getResults() {
-        return null;
+        return gameResultService.getResults();
     }
 
     @PostMapping
