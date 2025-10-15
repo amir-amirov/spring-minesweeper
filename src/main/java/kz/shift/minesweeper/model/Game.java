@@ -1,76 +1,99 @@
 package kz.shift.minesweeper.model;
 
+import jakarta.persistence.*;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = "games")
+@NoArgsConstructor
+@Getter
+@Setter
 public class Game {
-    private final String id;
-    private final int rows;
-    private final int cols;
-    private final int minesCount;
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @OneToMany(cascade = CascadeType.ALL, fetch = FetchType.LAZY, mappedBy = "game")
+    private List<Cell> cells = new ArrayList<>();
+
+    @OneToOne(mappedBy = "game")
+    private GameResult gameResult;
+
+    @Column(name = "rows", nullable = false)
+    private int rows;
+
+    @Column(name = "cols", nullable = false)
+    private int cols;
+
+    @Column(name = "mines_count", nullable = false)
+    private int minesCount;
+
+    @Column(name = "flag_count", nullable = false)
     private int flagCount;
+
+    @Column(name = "flagged_mines", nullable = false)
     private int flaggedMines;
-    private final Cell[][] board;
+
+    @Column(name = "game_over", nullable = false)
     private boolean gameOver;
 
-    public Game(String id, int rows, int cols, int minesCount) {
-        this.id = id;
+    public Game(int rows, int cols, int minesCount) {
         this.rows = rows;
         this.cols = cols;
         this.minesCount = minesCount;
-        this.board = new Cell[rows][cols];
-        this.gameOver = false;
-        this.flaggedMines = 0;
         this.flagCount = minesCount;
+        this.flaggedMines = 0;
+        this.gameOver = false;
+
+        initializeBoard();
     }
 
-    public boolean isGameOver() {
-        return gameOver;
-    }
-
-    public Cell[][] getBoard() {
-        return board;
+    private void initializeBoard() {
+        cells.clear();
+        for (int row = 0; row < rows; row++) {
+            for (int col = 0; col < cols; col++) {
+                Cell cell = new Cell(row, col, false, false, false, 0);
+                cell.setGame(this);
+                cells.add(cell);
+            }
+        }
     }
 
     public Cell getCell(int row, int col) {
-        return board[row][col];
+        for (Cell cell : cells) {
+            if (cell.getRow() == row && cell.getCol() == col) {
+                return cell;
+            }
+        }
+
+        throw new IllegalArgumentException("Cell is not found.");
     }
 
-    public void setCell(int row, int col, Cell cell) {
-        board[row][col] = cell;
+    public void addCell(Cell cell) {
+        cells.add(cell);
+        cell.setGame(this);
     }
 
-    public String getId() {
-        return id;
+    public void setGameResult(GameResult gameResult) {
+        this.gameResult = gameResult;
+        if (gameResult != null && gameResult.getGame() != this) {
+            gameResult.setGame(this);
+        }
     }
 
-    public int getFlaggedMines() {
-        return flaggedMines;
-    }
-
-
-    public void setFlaggedMines(int flaggedMines) {
-        this.flaggedMines = flaggedMines;
-    }
-
-    public void setGameOver(boolean gameOver) {
-        this.gameOver = gameOver;
-    }
-
-    public int getMinesCount() {
-        return minesCount;
-    }
-
-    public int getFlagCount() {
-        return flagCount;
-    }
-
-    public void setFlagCount(int flagCount) {
-        this.flagCount = flagCount;
-    }
-
-    public int getRows() {
-        return rows;
-    }
-
-    public int getCols() {
-        return cols;
+    public Cell[][] getBoard() {
+        Cell[][] board = new Cell[rows][cols];
+        for (Cell cell : cells) {
+            if (cell.getRow() < rows && cell.getCol() < cols) {
+                board[cell.getRow()][cell.getCol()] = cell;
+            }
+        }
+        return board;
     }
 }

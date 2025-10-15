@@ -9,8 +9,12 @@
 </head>
 <body>
 <div class="game-container">
+    <div class="player-name-container">
+        <input type="text" id="playerNameInput" placeholder="Введите имя" maxlength="20">
+        <button id="editPlayerName" title="Редактировать имя">✏️</button>
+    </div>
     <div id="gameInfo">
-        <p><span class="flag-icon">🚩</span> Флаги:  <span id="flagCount">10</span></p>
+        <p><span class="flag-icon">🚩</span> Флаги: <span id="flagCount">10</span></p>
         <button onclick="initGame()">🔄 Новая игра</button>
     </div>
     <div id="results-container">

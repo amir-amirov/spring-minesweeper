@@ -33,6 +33,45 @@ body {
     font-size: 18px;
 }
 
+.player-name-container {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+#playerNameInput {
+    padding: 8px 12px;
+    border: 1px solid #b0bec5;
+    border-radius: 5px;
+    font-family: 'Roboto', sans-serif;
+    font-size: 14px;
+    color: #333;
+    background-color: #f1faee;
+    transition: border-color 0.3s ease, background-color 0.3s ease;
+}
+
+#playerNameInput:focus {
+    outline: none;
+    border-color: #457b9d;
+    background-color: #ffffff;
+}
+
+#editPlayerName {
+    padding: 8px;
+    border: none;
+    border-radius: 5px;
+    background-color: #457b9d;
+    color: #ffffff;
+    font-size: 14px;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+#editPlayerName:hover {
+    background-color: #1d3557;
+}
+
 #flagCount {
     font-weight: bold;
     color: #e63946;
@@ -198,7 +237,7 @@ button:hover {
 
 .panel.open {
     padding: 10px;
-    max-height: 300px;
+    max-height: 150px;
     overflow-y: auto;
 }
 

@@ -4,6 +4,7 @@ let rows, cols;
 let board = [];
 let gameOver = false;
 let moves = 0;
+let playerName = localStorage.getItem('playerName') || 'Игрок';
 
 async function initGame() {
     const modal = document.getElementById('gameOverModal');
@@ -16,13 +17,19 @@ async function initGame() {
         headers: { 'Content-Type': 'application/json' },
     });
     const data = await response.json();
-    console.log("BOARD: ", data.board);
     gameId = data.id;
     rows = 10;
     cols = 10;
     createBoard();
     updateBoard(data.board);
     updateFlagCount(data.flagCount);
+    resetPlayerNameInput();
+}
+
+function resetPlayerNameInput() {
+    const playerNameInput = document.getElementById('playerNameInput');
+    playerNameInput.value = playerName === 'Игрок' ? '' : playerName;
+    playerNameInput.placeholder = 'Введите имя';
 }
 
 async function revealCell(row, col) {
@@ -91,12 +98,12 @@ async function toggleFlag(row, col) {
 
 async function saveGameResult(won) {
     const remainingFlags = parseInt(document.getElementById('flagCount').textContent);
-
-    await fetch(`${API_URL}/results`, {
+    const finalPlayerName = playerName.trim() || 'Игрок';
+    await fetch(`${API_URL}/results/${gameId}`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-            playerName: 'Игрок', // можно заменить на input-поле
+            playerName: finalPlayerName,
             won,
             moves,
             remainingFlags,
@@ -117,7 +124,7 @@ async function loadResults() {
     results.slice().reverse().forEach(result => {
         const li = document.createElement('li');
         const date = new Date(result.timestamp).toLocaleString();
-        li.textContent = `${date} – ${result.won ? 'Победа 🎉' : 'Поражение 💥'} – Ходов: ${result.moves}, Флаги: ${result.remainingFlags}`;
+        li.textContent = `${date} – ${result.playerName} - ${result.won ? 'Победа 🎉' : 'Поражение 💥'} – Ходов: ${result.moves}, Флаги: ${result.remainingFlags}`;
         list.appendChild(li);
     });
 }
@@ -173,6 +180,11 @@ document.getElementById("toggleResults").addEventListener("click", function () {
     panel.classList.toggle("open");
 
     this.textContent = (panel.classList.contains("open") ? "▼" : "▶") + " История игр";
+});
+
+document.getElementById("playerNameInput").addEventListener("input", function () {
+    playerName = this.value.trim() || 'Игрок';
+    localStorage.setItem('playerName', playerName);
 });
 
 window.onload = initGame;

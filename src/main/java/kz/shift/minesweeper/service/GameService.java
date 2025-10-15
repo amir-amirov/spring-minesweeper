@@ -1,221 +1,91 @@
 package kz.shift.minesweeper.service;
 
-import jakarta.annotation.PostConstruct;
+import kz.shift.minesweeper.dto.CellDTO;
+import kz.shift.minesweeper.dto.GameDTO;
 import kz.shift.minesweeper.model.Cell;
 import kz.shift.minesweeper.model.Game;
-import org.springframework.beans.factory.annotation.Value;
+import kz.shift.minesweeper.repository.GameRepository;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
-import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
-import java.util.UUID;
 
 @Service
 public class GameService {
 
-    private Map<String, Game> games = new HashMap<>();
+    private final static int ROWS = 10;
+    private final static int COLS = 10;
+    private final static int MINES = 12;
 
-    @Value("${minesweeper.board.width}")
-    private int cols;
+    @Autowired
+    private GameRepository gameRepository;
 
-    @Value("${minesweeper.board.height}")
-    private int rows;
-
-    @Value("${minesweeper.board.mines}")
-    private int mines;
-
-    @PostConstruct
-    private void validateConfig() {
-        if (mines >= rows * cols) {
-            throw new IllegalStateException("Invalid config");
-        }
+    public GameDTO createNewGame() {
+        Game game = new Game(ROWS, COLS, MINES);
+        Cell[][] board = game.getBoard();
+        fillRandomMines(board);
+        fillAdjacentMinesNumbers(board);
+        game = gameRepository.save(game);
+        return toDTO(game);
     }
 
-    public Game createNewGame() {
-        String id = UUID.randomUUID().toString();
-        Game newGame = new Game(id, rows, cols, mines);
-
-        Cell[][] board = newGame.getBoard();
-
-        createNewBoard(board, rows, cols);
-        games.put(id, newGame);
-
-        return newGame;
+    public GameDTO toggleFlag(Long id, int row, int col) {
+        Optional<Game> gameOpt = gameRepository.findById(id);
+        Game game = gameOpt.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Game with ID " + id + " not found"));
+        Cell cell = game.getCell(row, col);
+        cell.setFlagged(!cell.isFlagged());
+        game = gameRepository.save(game);
+        return toDTO(game);
     }
 
-    public Game revealCell(String id, int row, int col) {
-        Game game = games.get(id);
+    public GameDTO revealCell(Long id, int row, int col) {
+        Optional<Game> gameOpt = gameRepository.findById(id);
+        Game game = gameOpt.orElseThrow(
+                () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Game with ID " + id + " not found"));
         Cell[][] board = game.getBoard();
         Cell cell = board[row][col];
         if (cell.isRevealed() || cell.isFlagged()) {
-            return game;
+            return toDTO(game);
         }
 
         board[row][col].setRevealed(true);
         if (board[row][col].isMine()) {
             game.setGameOver(true);
-            return game;
+        } else if (board[row][col].getAdjacentMines() == 0) {
+            revealCellsAround(board, row, col);
         }
-
-        if (board[row][col].getAdjacentMines() > 0) {
-            return game;
-        }
-
-        revealCellsAround(id, row, col);
-
-//        if (areAllRevealedOrFlagged(id)) {
-//            game.setGameOver(true);
-//        }
-
-        return game;
+        game = gameRepository.save(game);
+        return toDTO(game);
     }
 
-    private Game revealCellsAround(String id, int row, int col) {
-        Game game = games.get(id);
-        Cell[][] board = game.getBoard();
-        board[row][col].setRevealed(true);
-
-        List<Point> queue = new ArrayList<>();
-        final List<Point> directions = List.of(
-                new Point( 1,0), // down
-                new Point(0,1), // right
-                new Point(-1,0), // up
-                new Point( 0,-1), // left
-                new Point( 1,1), // down-right
-                new Point( 1,-1), // down-left
-                new Point(-1,1), // up-right
-                new Point(-1,-1) // up-left
-        );
-
-        queue.add(new Point(board[row][col], row, col));
-
-        while (queue.size() > 0) {
-            Point curr = queue.get(0);
-            queue.remove(0);
-
-//            if (curr.isMine()) {
-//                game.setGameOver(true);
-//                return game;
-//            }
-
-            if (curr.cell.getAdjacentMines() > 0) {
-                return game;
-            }
-
-            for (Point direction : directions) {
-                int nextRow = curr.row + direction.row;
-                int nextCol = curr.col + direction.col;
-                if (isWithinBounds(nextRow, nextCol, rows, cols)) {
-                    Cell next = board[nextRow][nextCol];
-                    if (next.isMine()) {
-                        // do nothing
-                    } else if (next.getAdjacentMines() > 0) {
-                        next.setRevealed(true);
-                    } else if (!next.isRevealed()) {
-                        next.setRevealed(true);
-                        queue.add(new Point(next, nextRow, nextCol));
-                    }
-                }
-
-            }
-
-        }
-
-        return game;
-
+    private boolean isWithinBounds(int row, int col, int height, int width) {
+        return row >= 0 && col >= 0 && row < height && col < width;
     }
 
-    private boolean areAllRevealedOrFlagged(String id) {
-        Game game = games.get(id);
-        Cell[][] board = game.getBoard();
-        for (int i = 0; i < rows; i++) {
-            for (int j = 0; j < cols; j++) {
-                if (board[i][j].isRevealed() != true && board[i][j].isFlagged() != true) {
-                    return false;
-                }
-            }
-        }
-
-        return true;
-    }
-
-    public Game toggleFlag(String id, int row, int col) {
-        Game game = games.get(id);
-        Cell[][] board = game.getBoard();
-        Cell cell = board[row][col];
-        boolean isFlagged = cell.isFlagged();
-        if (isFlagged) {
-            game.setFlagCount(game.getFlagCount() + 1);
-            cell.setFlagged(false);
-
-            if (cell.isMine()) {
-                game.setFlaggedMines(game.getFlaggedMines() - 1);
-            }
-        } else {
-            if (game.getFlagCount() > 0) {
-                game.setFlagCount(game.getFlagCount() - 1);
-                cell.setFlagged(true);
-
-                if (cell.isMine()) {
-                    game.setFlaggedMines(game.getFlaggedMines() + 1);
-                }
-            }
-        }
-
-//        if (areAllRevealedOrFlagged(id)) {
-//            System.out.println("All");
-//            game.setGameOver(true);
-//        }
-        return game;
-    }
-
-    private void createNewBoard(Cell[][] board, int rows, int cols) {
-
-        // Создаем пустую карту
-        for (int i = 0; i < rows; i++) {
-            for (int j = 0; j < cols; j++) {
-                board[i][j] = new Cell();
-            }
-        }
-
-        fillRandomMinesPoints(board, rows,cols);
-        fillCellNumbers(board, rows, cols);
-
-    }
-
-    private void fillRandomMinesPoints(Cell[][] board, int rows, int cols) {
-
-        Set<String> points = new HashSet<>();
-
+    private void fillRandomMines(Cell[][] board) {
+        Set<Cell> mines = new HashSet<>();
         Random rand = new Random();
-        while (points.size() < mines) {
-            int row = rand.nextInt(rows);
-            int col = rand.nextInt(cols);
+        while (mines.size() < MINES) {
+            int row = rand.nextInt(ROWS);
+            int col = rand.nextInt(COLS);
 
-            String point = String.format("%d,%d", row, col);
-            points.add(point);
-        }
+            Cell cell = board[row][col];
+            cell.setMine(true);
 
-        for (String point : points) {
-            String[] pointArr = point.split(",");
-
-            int row = Integer.parseInt(pointArr[0]);
-            int col = Integer.parseInt(pointArr[1]);
-
-            board[row][col].setMine(true);
+            mines.add(cell);
         }
     }
 
-    private void fillCellNumbers(Cell[][] board, int rows, int cols) {
-
-        for (int i = 0; i < rows; i++) {
-            for (int j = 0; j < cols; j++) {
+    private void fillAdjacentMinesNumbers(Cell[][] board) {
+        for (int i = 0; i < ROWS; i++) {
+            for (int j = 0; j < COLS; j++) {
                 if (board[i][j].isMine()) {
                     continue;
                 }
@@ -224,53 +94,108 @@ public class GameService {
                 board[i][j].setAdjacentMines(minesCount);
             }
         }
-
-    }
-
-    private boolean isWithinBounds(int row, int col, int height, int width) {
-        return row >= 0 && col >= 0 && row < height && col < width;
     }
 
     private int countMinesAround(Cell[][] board, int row, int col) {
         int minesCount = 0;
-        for (int i = row - 1; i <= row + 1; i ++) {
-            for (int j = col - 1; j <= col + 1; j ++) {
+        for (int i = row - 1; i <= row + 1; i++) {
+            for (int j = col - 1; j <= col + 1; j++) {
                 if (isWithinBounds(i, j, board.length, board[0].length)) {
 
+                    if (i == row && j == col) {
+                        continue;
+                    }
+
                     if (board[i][j].isMine()) {
-                       minesCount++;
+                        minesCount++;
                     }
 
                 }
             }
         }
-
         return minesCount;
-//        row-1, col-1
-//        row-1, col
-//        row-1, col+1
-//        row, col-1
-//        row, col
-//        row, col+1
-//        row+1, col-1
-//        row+1, col
-//        row+1, col+1
     }
 
-    class Point {
-        int row;
-        int col;
-        Cell cell;
+    private void revealCellsAround(Cell[][] board, int row, int col) {
+        board[row][col].setRevealed(true);
 
-        Point(Cell cell, int row, int col) {
-            this.cell = cell;
-            this.row = row;
-            this.col = col;
-        }
+        List<Cell> queue = new ArrayList<>();
+        final List<Point> directions = List.of(
+                new Point(1, 0), // down
+                new Point(0, 1), // right
+                new Point(-1, 0), // up
+                new Point(0, -1), // left
+                new Point(1, 1), // down-right
+                new Point(1, -1), // down-left
+                new Point(-1, 1), // up-right
+                new Point(-1, -1) // up-left
+        );
 
-        Point(int row, int col) {
-            this.row = row;
-            this.col = col;
+        queue.add(board[row][col]);
+
+        while (queue.size() > 0) {
+            Cell curr = queue.get(0);
+            queue.remove(0);
+
+            if (curr.getAdjacentMines() > 0) {
+                return;
+            }
+
+            for (Point direction : directions) {
+                int nextRow = curr.getRow() + direction.y;
+                int nextCol = curr.getCol() + direction.x;
+                if (isWithinBounds(nextRow, nextCol, ROWS, COLS)) {
+                    Cell next = board[nextRow][nextCol];
+                    if (next.isMine()) {
+                        // do nothing
+                    } else if (next.getAdjacentMines() > 0) {
+                        next.setRevealed(true);
+                    } else if (!next.isRevealed()) {
+                        next.setRevealed(true);
+                        queue.add(next);
+                    }
+                }
+            }
         }
     }
+
+    private GameDTO toDTO(Game game) {
+        Cell[][] board = game.getBoard();
+        CellDTO[][] dtoBoard = new CellDTO[game.getRows()][game.getCols()];
+
+        for (int i = 0; i < game.getRows(); i++) {
+            for (int j = 0; j < game.getCols(); j++) {
+                Cell cell = board[i][j];
+                dtoBoard[i][j] = new CellDTO(
+                        cell.isMine(),
+                        cell.isRevealed(),
+                        cell.isFlagged(),
+                        cell.getAdjacentMines()
+                );
+            }
+        }
+
+        return new GameDTO(
+                game.getId(),
+                game.getRows(),
+                game.getCols(),
+                game.getMinesCount(),
+                game.getFlagCount(),
+                game.getFlaggedMines(),
+                game.isGameOver(),
+                dtoBoard
+        );
+    }
+
+    private class Point {
+        int x;
+        int y;
+
+        Point(int x, int y) {
+            this.x = x;
+            this.y = y;
+        }
+    }
+
+
 }
