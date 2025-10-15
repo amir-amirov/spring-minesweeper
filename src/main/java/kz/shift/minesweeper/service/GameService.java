@@ -40,7 +40,25 @@ public class GameService {
         Optional<Game> gameOpt = gameRepository.findById(id);
         Game game = gameOpt.orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Game with ID " + id + " not found"));
         Cell cell = game.getCell(row, col);
-        cell.setFlagged(!cell.isFlagged());
+        boolean isFlagged = cell.isFlagged();
+        if (isFlagged) {
+            game.setFlagCount(game.getFlagCount() + 1);
+            cell.setFlagged(false);
+
+            if (cell.isMine()) {
+                game.setFlaggedMines(game.getFlaggedMines() - 1);
+            }
+        } else {
+            if (game.getFlagCount() > 0) {
+                game.setFlagCount(game.getFlagCount() - 1);
+                cell.setFlagged(true);
+
+                if (cell.isMine()) {
+                    game.setFlaggedMines(game.getFlaggedMines() + 1);
+                }
+            }
+        }
+        
         game = gameRepository.save(game);
         return toDTO(game);
     }

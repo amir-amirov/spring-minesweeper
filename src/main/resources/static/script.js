@@ -1,5 +1,5 @@
 //const API_URL = 'http://localhost:8080/api';
-const API_URL = 'https://minesweeper.amir-amirov.kz'
+const API_URL = 'https://minesweeper.amir-amirov.kz/api'
 let gameId;
 let rows, cols;
 let board = [];
