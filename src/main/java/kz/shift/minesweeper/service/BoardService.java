@@ -5,6 +5,8 @@ import kz.shift.minesweeper.exception.IllegalCellRevealException;
 import kz.shift.minesweeper.model.Cell;
 import kz.shift.minesweeper.model.Game;
 import kz.shift.minesweeper.repository.CellRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -20,6 +22,7 @@ import static kz.shift.minesweeper.config.GameConstants.ROWS;
 
 @Service
 public class BoardService {
+    private static final Logger logger = LoggerFactory.getLogger(BoardService.class);
 
     private final Point[] directions = {
             new Point(1, 0), // down
@@ -52,10 +55,7 @@ public class BoardService {
      * @return the cell with toggled flag if successful
      */
     public Cell toggleFlag(Game game, int row, int col) {
-        Optional<Cell> cellOpt = getCell(game.getId(), row, col);
-        Cell cell = cellOpt.orElseThrow(
-                () -> new CellNotFoundException(game.getId(), row, col)
-        );
+        Cell cell = getCellOrElseThrow(game.getId(), row, col);
         cell.setFlagged(!cell.isFlagged());
         return cellRepository.save(cell);
     }
@@ -83,20 +83,19 @@ public class BoardService {
      */
     public Cell revealCell(Game game, int row, int col) throws IllegalCellRevealException {
         Cell[][] board = game.getBoard();
-        Optional<Cell> cellOpt = getCell(board, row, col);
-        Cell cell = cellOpt.orElseThrow(
-                () -> new CellNotFoundException(game.getId(), row, col)
-        );
+        Cell cell = getCellOrElseThrow(game.getId(), row, col);
         if (cell.isRevealed()) {
+            logger.info("Cell already revealed for game ID {}, row {}, col {}", game.getId(), row, col);
             return cell;
         } else if (cell.isFlagged()) {
+            logger.info("Attempt to reveal flagged cell for game ID {}, row {}, col {}", game.getId(), row, col);
             throw new IllegalCellRevealException(game.getId(), row, col);
         }
         cell.setRevealed(true);
         if (!cell.isMine() && cell.getAdjacentMines() == 0) {
             revealCellsAround(board, row, col);
         }
-        return cell;
+        return cellRepository.save(cell);
     }
 
     private Optional<Cell> getCell(Cell[][] board, int row, int col) {
@@ -106,8 +105,12 @@ public class BoardService {
         return Optional.empty();
     }
 
-    private Optional<Cell> getCell(Long gameID, int row, int col) {
-        return cellRepository.findByGameIdAndRowAndCol(gameID, row, col);
+    private Cell getCellOrElseThrow(Long gameID, int row, int col) {
+        Optional<Cell> cellOpt = cellRepository.findByGameIdAndRowAndCol(gameID, row, col);
+        return cellOpt.orElseThrow(() -> {
+            logger.error("Cell not found for game ID {}, row {}, col {}", gameID, row, col);
+            return new CellNotFoundException(gameID, row, col);
+        });
     }
 
     private void fillRandomMines(Cell[][] board) {

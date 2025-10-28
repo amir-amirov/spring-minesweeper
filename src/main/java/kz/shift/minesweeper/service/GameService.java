@@ -11,8 +11,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import java.util.Optional;
-
 import static kz.shift.minesweeper.config.GameConstants.MINES;
 import static kz.shift.minesweeper.config.GameConstants.ROWS;
 import static kz.shift.minesweeper.config.GameConstants.COLS;
@@ -36,10 +34,7 @@ public class GameService {
     }
 
     public GameDTO toggleFlag(Long gameID, int row, int col) {
-        Optional<Game> gameOpt = gameRepository.findById(gameID);
-        Game game = gameOpt.orElseThrow(
-                () -> new GameNotFoundException(gameID)
-        );
+        Game game = getGameOrThrow(gameID);
         Cell cell = boardService.toggleFlag(game, row, col);
         boolean isFlagged = cell.isFlagged();
         if (isFlagged) {
@@ -59,10 +54,7 @@ public class GameService {
     }
 
     public GameDTO revealCell(Long gameID, int row, int col) {
-        Optional<Game> gameOpt = gameRepository.findById(gameID);
-        Game game = gameOpt.orElseThrow(
-                () -> new GameNotFoundException(gameID)
-        );
+        Game game = getGameOrThrow(gameID);
         try {
             Cell revealed = boardService.revealCell(game, row, col);
             if (revealed.isMine()) {
@@ -74,6 +66,14 @@ public class GameService {
         }
         game = gameRepository.save(game);
         return toDTO(game);
+    }
+
+    private Game getGameOrThrow(Long gameID) {
+        return gameRepository.findById(gameID)
+                .orElseThrow(() -> {
+                    logger.error("Game not found with ID: {}", gameID);
+                    return new GameNotFoundException(gameID);
+                });
     }
 
     private GameDTO toDTO(Game game) {

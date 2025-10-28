@@ -6,15 +6,19 @@ import kz.shift.minesweeper.model.Game;
 import kz.shift.minesweeper.model.GameResult;
 import kz.shift.minesweeper.repository.GameRepository;
 import kz.shift.minesweeper.repository.GameResultRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 
 @Service
 public class GameResultService {
+    private static final Logger logger = LoggerFactory.getLogger(GameResultService.class);
 
     private final GameResultRepository gameResultRepository;
     private final GameRepository gameRepository;
@@ -34,8 +38,11 @@ public class GameResultService {
     }
 
     public ResponseEntity<Void> saveResult(Long gameID, GameResult gameResult) {
-        Game game = gameRepository.findById(gameID)
-                .orElseThrow(() -> new GameNotFoundException(gameID));
+        Optional<Game> gameOpt = gameRepository.findById(gameID);
+        Game game = gameOpt.orElseThrow(() -> {
+            logger.error("Game not found with ID: {}", gameID);
+            return new GameNotFoundException(gameID);
+        });
         gameResult.setGame(game);
         gameResultRepository.save(gameResult);
         return new ResponseEntity<>(HttpStatus.CREATED);
