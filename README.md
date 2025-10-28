@@ -16,7 +16,6 @@
 
 Перед запуском убедись, что установлены:
 
-- script.js имеет API_URL "http://localhost:8080" для локального тестирования.
 - [Docker](https://docs.docker.com/get-docker/)
 - [Docker Compose](https://docs.docker.com/compose/)
 
@@ -34,3 +33,12 @@
    ```
    http://localhost:8080
    ```
+
+## Production среда
+
+Перед тем как развернуть приложение на production среде, убедитесь, что активирован профиль prod.
+Для этого в основном файле конфигурации (application.properties) должно быть указано:
+
+```
+spring.profiles.active=prod
+```

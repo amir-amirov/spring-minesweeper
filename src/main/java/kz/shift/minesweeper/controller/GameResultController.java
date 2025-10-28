@@ -1,9 +1,9 @@
 package kz.shift.minesweeper.controller;
 
+import jakarta.validation.constraints.Min;
 import kz.shift.minesweeper.dto.GameResultDTO;
 import kz.shift.minesweeper.model.GameResult;
 import kz.shift.minesweeper.service.GameResultService;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.CrossOrigin;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,8 +20,11 @@ import java.util.List;
 @RequestMapping("/api/results")
 public class GameResultController {
 
-    @Autowired
-    private GameResultService gameResultService;
+    private final GameResultService gameResultService;
+
+    public GameResultController(GameResultService gameResultService) {
+        this.gameResultService = gameResultService;
+    }
 
     @GetMapping
     public List<GameResultDTO> getResults() {
@@ -29,7 +32,8 @@ public class GameResultController {
     }
 
     @PostMapping("/{gameID}")
-    public ResponseEntity<Void> saveResult(@PathVariable Long gameID, @RequestBody GameResult result) {
+    public ResponseEntity<Void> saveResult(@PathVariable @Min(1) Long gameID,
+                                           @RequestBody GameResult result) {
         return gameResultService.saveResult(gameID, result);
     }
 }

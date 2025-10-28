@@ -65,21 +65,6 @@ public class Game {
         }
     }
 
-    public Cell getCell(int row, int col) {
-        for (Cell cell : cells) {
-            if (cell.getRow() == row && cell.getCol() == col) {
-                return cell;
-            }
-        }
-
-        throw new IllegalArgumentException("Cell is not found.");
-    }
-
-    public void addCell(Cell cell) {
-        cells.add(cell);
-        cell.setGame(this);
-    }
-
     public void setGameResult(GameResult gameResult) {
         this.gameResult = gameResult;
         if (gameResult != null && gameResult.getGame() != this) {
