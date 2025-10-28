@@ -35,19 +35,28 @@ public class GameService {
 
     public GameDTO toggleFlag(Long gameID, int row, int col) {
         Game game = getGameOrThrow(gameID);
-        Cell cell = boardService.toggleFlag(game, row, col);
-        boolean isFlagged = cell.isFlagged();
-        if (isFlagged) {
+        Cell cell = boardService.getCellOrElseThrow(gameID, row, col);
+
+        if (cell.isFlagged()) {
+            // client removes flag
+            boardService.toggleFlag(game, row, col);
             game.setFlagCount(game.getFlagCount() + 1);
             if (cell.isMine()) {
                 game.setFlaggedMines(game.getFlaggedMines() - 1);
             }
         } else {
+            // client adds flag
             if (game.getFlagCount() > 0) {
+                // still have remaining flags
+                boardService.toggleFlag(game, row, col);
                 game.setFlagCount(game.getFlagCount() - 1);
                 if (cell.isMine()) {
                     game.setFlaggedMines(game.getFlaggedMines() + 1);
                 }
+            } else {
+                // no remaining flags
+                // do nothing
+                return toDTO(game);
             }
         }
         return toDTO(gameRepository.save(game));

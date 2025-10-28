@@ -98,19 +98,19 @@ public class BoardService {
         return cellRepository.save(cell);
     }
 
-    private Optional<Cell> getCell(Cell[][] board, int row, int col) {
-        if (row >= 0 && row < board.length && col >= 0 && col < board[0].length) {
-            return Optional.of(board[row][col]);
-        }
-        return Optional.empty();
-    }
-
-    private Cell getCellOrElseThrow(Long gameID, int row, int col) {
+    public Cell getCellOrElseThrow(Long gameID, int row, int col) {
         Optional<Cell> cellOpt = cellRepository.findByGameIdAndRowAndCol(gameID, row, col);
         return cellOpt.orElseThrow(() -> {
             logger.error("Cell not found for game ID {}, row {}, col {}", gameID, row, col);
             return new CellNotFoundException(gameID, row, col);
         });
+    }
+
+    private Optional<Cell> getCell(Cell[][] board, int row, int col) {
+        if (row >= 0 && row < board.length && col >= 0 && col < board[0].length) {
+            return Optional.of(board[row][col]);
+        }
+        return Optional.empty();
     }
 
     private void fillRandomMines(Cell[][] board) {
@@ -140,11 +140,12 @@ public class BoardService {
         int minesCount = 0;
         for (int i = row - 1; i <= row + 1; i++) {
             for (int j = col - 1; j <= col + 1; j++) {
-                if (i != row && j != col) {
-                    Optional<Cell> cellOpt = getCell(board, i, j);
-                    if (cellOpt.isPresent() && cellOpt.get().isMine()) {
-                        minesCount++;
-                    }
+                if (i == row && j == col) {
+                    continue;
+                }
+                Optional<Cell> cellOpt = getCell(board, i, j);
+                if (cellOpt.isPresent() && cellOpt.get().isMine()) {
+                    minesCount++;
                 }
             }
         }
@@ -170,7 +171,7 @@ public class BoardService {
                 Optional<Cell> nextOpt = getCell(board, nextRow, nextCol);
                 if (nextOpt.isPresent()) {
                     Cell next = nextOpt.get();
-                    if (!next.isMine() && !next.isRevealed()) {
+                    if (!next.isMine() && !next.isFlagged() && !next.isRevealed()) {
                         queue.add(next);
                         next.setRevealed(true);
                     }

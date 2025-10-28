@@ -1,6 +1,5 @@
 package kz.shift.minesweeper.service;
 
-import kz.shift.minesweeper.dto.CellDTO;
 import kz.shift.minesweeper.dto.GameDTO;
 import kz.shift.minesweeper.exception.GameNotFoundException;
 import kz.shift.minesweeper.exception.IllegalCellRevealException;
@@ -55,26 +54,46 @@ class GameServiceTests {
     }
 
     @Test
-    void toggleFlag_shouldDecreaseFlagCounts() {
-        // Arrange
+    void toggleFlag_shouldDoNothing_whenNoFlagsLeft_andAdding() {
         Game game = new Game(ROWS, COLS, MINES);
         game.setId(1L);
-        game.setFlagCount(12);
+        game.setFlagCount(0); // no flags left
         game.setFlaggedMines(0);
 
-        Cell cell = game.getBoard()[0][0];
+        Cell cell = game.getBoard()[2][2];
         cell.setFlagged(false);
+        cell.setMine(false);
 
         when(gameRepository.findById(1L)).thenReturn(Optional.of(game));
-        when(boardService.toggleFlag(game, 0, 0)).thenReturn(cell);
+        when(boardService.getCellOrElseThrow(1L, 2, 2)).thenReturn(cell);
+
+        GameDTO result = gameService.toggleFlag(1L, 2, 2);
+
+        assertEquals(0, result.getFlagCount());
+        verify(boardService, never()).toggleFlag(any(), anyInt(), anyInt());
+        verify(gameRepository, never()).save(any());
+    }
+
+    @Test
+    void toggleFlag_shouldRemoveFlag_whenCellIsFlagged_andIsMine() {
+        Game game = new Game(ROWS, COLS, MINES);
+        game.setId(1L);
+        game.setFlagCount(1);
+        game.setFlaggedMines(1);
+
+        Cell cell = game.getBoard()[1][1];
+        cell.setFlagged(true);
+        cell.setMine(true);
+
+        when(gameRepository.findById(1L)).thenReturn(Optional.of(game));
+        when(boardService.getCellOrElseThrow(1L, 1, 1)).thenReturn(cell);
+        when(boardService.toggleFlag(game, 1, 1)).thenReturn(cell);
         when(gameRepository.save(game)).thenReturn(game);
 
-        // Act
-        GameDTO result = gameService.toggleFlag(1L, 0, 0);
+        GameDTO result = gameService.toggleFlag(1L, 1, 1);
 
-        // Assert
-        assertEquals(11, result.getFlagCount());
-
+        assertEquals(2, result.getFlagCount()); // +1 because removing flag
+        assertEquals(0, result.getFlaggedMines()); // -1 because mine
         verify(gameRepository).save(game);
     }
 
@@ -91,6 +110,7 @@ class GameServiceTests {
         cell.setMine(true);
 
         when(gameRepository.findById(1L)).thenReturn(Optional.of(game));
+        when(boardService.getCellOrElseThrow(1L, 1, 1)).thenReturn(cell);
         when(boardService.toggleFlag(game, 1, 1)).thenReturn(cell);
         when(gameRepository.save(game)).thenReturn(game);
 
