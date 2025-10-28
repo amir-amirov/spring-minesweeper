@@ -30,22 +30,22 @@ public class Cell {
     @JoinColumn(name = "game_id", nullable = false)
     private Game game;
 
-    @Column(name="row", nullable = false)
+    @Column(name = "row", nullable = false)
     private int row;
 
-    @Column(name="col", nullable = false)
+    @Column(name = "col", nullable = false)
     private int col;
 
-    @Column(name="mine", nullable = false)
+    @Column(name = "mine", nullable = false)
     private boolean mine;
 
-    @Column(name="revealed", nullable = false)
+    @Column(name = "revealed", nullable = false)
     private boolean revealed;
 
-    @Column(name="flagged", nullable = false)
+    @Column(name = "flagged", nullable = false)
     private boolean flagged;
 
-    @Column(name="adjacent_mines", nullable = false)
+    @Column(name = "adjacent_mines", nullable = false)
     private int adjacentMines;
 
     public Cell(int row, int col, boolean mine, boolean revealed, boolean flagged, int adjacentMines) {

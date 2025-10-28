@@ -40,7 +40,7 @@ public class BoardService {
         this.cellRepository = cellRepository;
     }
 
-    public void initializeBoard(Cell[][] board) {
+    public void fillBoard(Cell[][] board) {
         fillRandomMines(board);
         fillAdjacentMinesNumbers(board);
     }

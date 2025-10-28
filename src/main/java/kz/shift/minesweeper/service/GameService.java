@@ -29,7 +29,7 @@ public class GameService {
 
     public GameDTO createNewGame() {
         Game game = new Game(ROWS, COLS, MINES);
-        boardService.initializeBoard(game.getBoard());
+        boardService.fillBoard(game.getBoard());
         return toDTO(gameRepository.save(game));
     }
 
