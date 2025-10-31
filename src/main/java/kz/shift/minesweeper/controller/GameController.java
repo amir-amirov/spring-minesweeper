@@ -11,13 +11,16 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import static kz.shift.minesweeper.config.GameConstants.MAX_COL_INDEX;
-import static kz.shift.minesweeper.config.GameConstants.MAX_ROW_INDEX;
-
 @RestController
 @CrossOrigin
 @RequestMapping("/api/game")
 public class GameController {
+
+    public static final int ROWS = 10;
+    public static final int COLS = 10;
+    public static final int MINES = 12;
+    public static final int MAX_ROW_INDEX = ROWS - 1;
+    public static final int MAX_COL_INDEX = COLS - 1;
 
     private final GameService gameService;
 
@@ -27,7 +30,7 @@ public class GameController {
 
     @PostMapping()
     public GameDTO startNewGame() {
-        return gameService.createNewGame();
+        return gameService.createNewGame(ROWS, COLS, MINES);
     }
 
     @PostMapping("/{id}/reveal")

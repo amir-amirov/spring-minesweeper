@@ -16,13 +16,11 @@ import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 
-import static kz.shift.minesweeper.config.GameConstants.COLS;
-import static kz.shift.minesweeper.config.GameConstants.MINES;
-import static kz.shift.minesweeper.config.GameConstants.ROWS;
-
 @Service
 public class BoardService {
     private static final Logger logger = LoggerFactory.getLogger(BoardService.class);
+
+    public final Random randomizer = new Random();
 
     private final Point[] directions = {
             new Point(1, 0), // down
@@ -40,8 +38,8 @@ public class BoardService {
         this.cellRepository = cellRepository;
     }
 
-    public void fillBoard(Cell[][] board) {
-        fillRandomMines(board);
+    public void fillBoard(Cell[][] board, int minesCount) {
+        fillRandomMines(board, minesCount);
         fillAdjacentMinesNumbers(board);
     }
 
@@ -113,12 +111,11 @@ public class BoardService {
         return Optional.empty();
     }
 
-    private void fillRandomMines(Cell[][] board) {
+    private void fillRandomMines(Cell[][] board, int minesCount) {
         Set<Cell> mines = new HashSet<>();
-        Random rand = new Random();
-        while (mines.size() < MINES) {
-            int row = rand.nextInt(ROWS);
-            int col = rand.nextInt(COLS);
+        while (mines.size() < minesCount) {
+            int row = randomizer.nextInt(board.length);
+            int col = randomizer.nextInt(board[0].length);
 
             Cell cell = board[row][col];
             cell.setMine(true);
@@ -128,8 +125,8 @@ public class BoardService {
     }
 
     private void fillAdjacentMinesNumbers(Cell[][] board) {
-        for (int i = 0; i < ROWS; i++) {
-            for (int j = 0; j < COLS; j++) {
+        for (int i = 0; i < board.length; i++) {
+            for (int j = 0; j < board[0].length; j++) {
                 int minesCount = countMinesAround(board, i, j);
                 board[i][j].setAdjacentMines(minesCount);
             }

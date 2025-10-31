@@ -11,10 +11,6 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 
-import static kz.shift.minesweeper.config.GameConstants.MINES;
-import static kz.shift.minesweeper.config.GameConstants.ROWS;
-import static kz.shift.minesweeper.config.GameConstants.COLS;
-
 @Service
 public class GameService {
     private static final Logger logger = LoggerFactory.getLogger(GameService.class);
@@ -27,9 +23,9 @@ public class GameService {
         this.gameRepository = gameRepository;
     }
 
-    public GameDTO createNewGame() {
-        Game game = new Game(ROWS, COLS, MINES);
-        boardService.fillBoard(game.getBoard());
+    public GameDTO createNewGame(int rows, int cols, int mines) {
+        Game game = new Game(rows, cols, mines);
+        boardService.fillBoard(game.getBoard(), game.getMinesCount());
         return toDTO(gameRepository.save(game));
     }
 

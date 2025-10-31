@@ -14,7 +14,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 
-import static kz.shift.minesweeper.config.GameConstants.*;
+import static kz.shift.minesweeper.controller.GameController.COLS;
+import static kz.shift.minesweeper.controller.GameController.MINES;
+import static kz.shift.minesweeper.controller.GameController.ROWS;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -39,7 +41,7 @@ class GameServiceTests {
         when(gameRepository.save(any(Game.class))).thenReturn(game);
 
         // Act
-        GameDTO result = gameService.createNewGame();
+        GameDTO result = gameService.createNewGame(ROWS, COLS, MINES);
 
         // Assert
         assertNotNull(result);

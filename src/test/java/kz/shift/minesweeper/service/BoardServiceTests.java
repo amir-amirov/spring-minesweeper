@@ -13,7 +13,9 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 
-import static kz.shift.minesweeper.config.GameConstants.*;
+import static kz.shift.minesweeper.controller.GameController.COLS;
+import static kz.shift.minesweeper.controller.GameController.MINES;
+import static kz.shift.minesweeper.controller.GameController.ROWS;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
@@ -101,16 +103,16 @@ class BoardServiceTests {
 
     @Test
     void fillBoard_shouldPlaceExactly10Mines() {
-        boardService.fillBoard(board);
+        boardService.fillBoard(board, game.getMinesCount());
 
         int mineCount = 0;
-        for (int r = 0; r < ROWS; r++) {
-            for (int c = 0; c < COLS; c++) {
+        for (int r = 0; r < board.length; r++) {
+            for (int c = 0; c < board[0].length; c++) {
                 if (board[r][c].isMine()) {
                     mineCount++;
                 }
             }
         }
-        assertEquals(MINES, mineCount);
+        assertEquals(game.getMinesCount(), mineCount);
     }
 }
