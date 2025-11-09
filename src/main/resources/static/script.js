@@ -1,4 +1,9 @@
-const API_URL = 'http://localhost:8080/api';
+let API_URL = 'https://minesweeper.amir-amirov.kz/api'
+
+if (window.location.hostname === 'localhost') {
+    API_URL = 'http://localhost:8080/api';
+}
+
 let gameId;
 let rows, cols;
 let board = [];

@@ -1,0 +1,30 @@
+name: Build and Test
+
+on:
+  pull_request:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: gradle:8.8-jdk17-alpine
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Build (skip tests)
+        run: ./gradlew clean build -x test
+
+  test:
+    runs-on: ubuntu-latest
+    container:
+      image: gradle:8.8-jdk17-alpine
+    needs: build
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+
+      - name: Run tests
+        run: ./gradlew test
